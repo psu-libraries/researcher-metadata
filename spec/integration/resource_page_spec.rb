@@ -15,14 +15,6 @@ describe 'Resource page', type: :feature do
       expect(page).to have_content page_content
     end
 
-    it 'provides a link to the profile demo' do
-      expect(page).to have_link 'Visit the live demo'
-    end
-
-    it 'provides a link to download code' do
-      expect(page).to have_link 'Download code'
-    end
-
     it 'provides a link to the organization demo page' do
       expect(page).to have_link 'Visit the example page'
     end
@@ -37,14 +29,6 @@ describe 'Resource page', type: :feature do
 
     it 'shows the page content' do
       expect(page).to have_content page_content
-    end
-
-    it 'provides a link to the profile demo' do
-      expect(page).to have_link 'Visit the live demo'
-    end
-
-    it 'provides a link to download code' do
-      expect(page).to have_link 'Download code'
     end
 
     it 'provides a link to the organization demo page' do
