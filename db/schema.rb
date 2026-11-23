@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_07_20_142612) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_18_152935) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -76,6 +76,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_07_20_142612) do
     t.integer "total_requests", default: 0
     t.datetime "updated_at", precision: nil, null: false
     t.boolean "write_access", default: false
+    t.boolean "universal_access", default: false, null: false
     t.index ["token"], name: "index_api_tokens_on_token", unique: true
   end
 
@@ -299,6 +300,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_07_20_142612) do
     t.string "pure_uuid"
     t.text "title", null: false
     t.datetime "updated_at", precision: nil, null: false
+    t.boolean "edited_manually", default: false, null: false
     t.index ["publisher_id"], name: "index_journals_on_publisher_id"
   end
 
@@ -470,6 +472,16 @@ ActiveRecord::Schema[8.1].define(version: 2026_07_20_142612) do
     t.index ["tag_id"], name: "index_publication_taggings_on_tag_id"
   end
 
+  create_table "publication_year_snapshots", force: :cascade do |t|
+    t.integer "publication_year"
+    t.integer "total_article_count"
+    t.integer "open_access_article_count"
+    t.bigint "statistics_snapshot_id", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["statistics_snapshot_id", "publication_year"], name: "idx_on_statistics_snapshot_id_publication_year_7fcfe77df1", unique: true
+  end
+
   create_table "publications", force: :cascade do |t|
     t.text "abstract"
     t.string "activity_insight_postprint_status"
@@ -496,6 +508,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_07_20_142612) do
     t.datetime "permissions_last_checked_at", precision: nil
     t.boolean "preferred_file_version_none_email_sent"
     t.string "preferred_version"
+    t.datetime "preferred_version_updated_at"
+    t.string "preferred_version_updated_by"
     t.string "publication_type", null: false
     t.date "published_on"
     t.text "publisher_name"
@@ -510,6 +524,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_07_20_142612) do
     t.boolean "visible", default: true
     t.string "volume"
     t.datetime "wrong_oa_version_notification_sent_at", precision: nil
+    t.boolean "journal_assignment_overridden", default: false, null: false
     t.index "EXTRACT(year FROM published_on)", name: "index_publications_on_published_on_year"
     t.index ["doi"], name: "index_publications_on_doi"
     t.index ["duplicate_publication_group_id"], name: "index_publications_on_duplicate_publication_group_id"
@@ -743,6 +758,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_07_20_142612) do
   add_foreign_key "publication_imports", "publications", name: "publication_imports_publication_id_fk"
   add_foreign_key "publication_taggings", "publications", on_delete: :cascade
   add_foreign_key "publication_taggings", "tags", on_delete: :cascade
+  add_foreign_key "publication_year_snapshots", "statistics_snapshots"
   add_foreign_key "publications", "duplicate_publication_groups", name: "publications_duplicate_publication_group_id_fk"
   add_foreign_key "publications", "journals"
   add_foreign_key "research_funds", "grants", name: "research_funds_grant_id_fk", on_delete: :cascade

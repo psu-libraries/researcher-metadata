@@ -37,7 +37,11 @@ class PurePublicationImporter < PureImporter
           if pi.persisted?
             if p.updated_by_user_at.present?
               attrs = {}
-              attrs[:journal] = journal_present?(publication) ? journal(publication) : nil
+
+              unless p.journal_assignment_overridden?
+                attrs[:journal] = journal_present?(publication) ? journal(publication) : nil
+              end
+
               if !p.published?
                 attrs[:status] = status_value(publication)
               end
@@ -46,7 +50,9 @@ class PurePublicationImporter < PureImporter
               attrs = attrs.merge(doi: doi(publication)) if p.doi.blank?
               pi.publication.update!(attrs)
             else
-              pi.publication.update!(pub_attrs(publication))
+              original_doi = p.doi
+              pi.publication.update!(pub_attrs(publication, prev_doi: p.doi, journal_assignment_overridden: p.journal_assignment_overridden?))
+              DOIVerificationJob.perform_later(pi.publication.id) unless original_doi == pi.publication.doi
             end
           else
             p = Publication.create!(pub_attrs(publication))
@@ -128,15 +134,15 @@ class PurePublicationImporter < PureImporter
 
   private
 
-    def pub_attrs(publication)
-      {
+    def pub_attrs(publication, prev_doi: nil, journal_assignment_overridden: false)
+      doi_changed = doi(publication) != prev_doi
+      attrs = {
         title: title(publication),
         secondary_title: nil,
         publication_type: PurePublicationTypeMapIn.map(publication['type']['term']['en_US']),
         page_range: publication['pages'],
         volume: publication['volume'],
         issue: publication['journalNumber'],
-        journal: journal_present?(publication) ? journal(publication) : nil,
         issn: journal_present?(publication) ? issn(publication) : nil,
         status: status_value(publication),
         published_on: Date.new(status(publication)['publicationDate']['year'].to_i,
@@ -146,6 +152,15 @@ class PurePublicationImporter < PureImporter
         visible: true,
         doi: doi(publication)
       }
+      if doi_changed
+        attrs[:doi_verified] = false
+      end
+
+      unless journal_assignment_overridden
+        attrs[:journal] = journal_present?(publication) ? journal(publication) : nil
+      end
+
+      attrs
     end
 
     def title(publication)
