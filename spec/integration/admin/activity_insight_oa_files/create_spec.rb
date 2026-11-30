@@ -48,6 +48,7 @@ describe 'Creating an activity insight oa file', type: :feature do
         ai_file = ActivityInsightOAFile.last
         expect(ai_file.file_download_location?).to be(true)
         expect(File).to exist(ai_file.file_download_location.path)
+        expect(ai_file.publication.title).to eq('Timelines and Convergence')
       end
     end
   end
@@ -57,7 +58,6 @@ describe 'Creating an activity insight oa file', type: :feature do
 
     it 'redirects back to the home page with an error message' do
       visit rails_admin.new_path(model_name: :activity_insight_oa_file)
-      expect(ai_file.publication.title).to eq('Timelines and Convergence')
       expect(page).to have_current_path root_path, ignore_query: true
       expect(page).to have_content I18n.t('admin.authorization.not_authorized')
     end

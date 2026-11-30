@@ -121,9 +121,7 @@ class ActivityInsightOAFile < ApplicationRecord
   end
 
   def download_filename
-    if persisted?
-      location.split('/').last
-    end
+    location.split('/').last
   end
 
   def update_download_location
@@ -149,9 +147,7 @@ class ActivityInsightOAFile < ApplicationRecord
   end
 
   def journal
-    if persisted?
-      publication.preferred_journal_title
-    end
+    publication.preferred_journal_title
   end
 
   rails_admin do
