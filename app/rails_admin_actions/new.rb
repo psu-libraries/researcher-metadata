@@ -43,7 +43,7 @@ module RailsAdmin
               @object.mark_as_updated_by_user
               @authorization_adapter&.authorize(:create, @abstract_model, @object)
 
-              if @object.save
+              if @object.save(context: :admin_edit)
                 @auditing_adapter&.create_object(@object, @abstract_model, _current_user)
                 respond_to do |format|
                   format.html { redirect_to_on_success }

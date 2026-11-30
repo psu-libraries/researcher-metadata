@@ -109,7 +109,9 @@ class ActivityInsightOAFile < ApplicationRecord
 
   validates :license, inclusion: { in: licenses, allow_blank: true }
   validates :version, inclusion: { in: ALLOWED_VERSIONS, allow_nil: true }
-  validates :intellcont_id, :post_file_id, presence: true
+  validates :intellcont_id, :post_file_id,
+            presence: true,
+            unless: -> { Array(validation_context).include?(:admin_edit) }
 
   delegate :doi_url_path, to: :publication, prefix: false
   delegate :doi, to: :publication, prefix: false
@@ -119,7 +121,9 @@ class ActivityInsightOAFile < ApplicationRecord
   end
 
   def download_filename
-    location.split('/').last
+    if persisted?
+      location.split('/').last
+    end
   end
 
   def update_download_location
@@ -145,10 +149,25 @@ class ActivityInsightOAFile < ApplicationRecord
   end
 
   def journal
-    publication.preferred_journal_title
+    if persisted?
+      publication.preferred_journal_title
+    end
   end
 
   rails_admin do
+    create do
+      field(:publication) do
+        required true
+      end
+      field(:user)
+      field :version, :enum do
+        enum do
+          ActivityInsightOAFile::ALLOWED_VERSIONS.map { |v| [v, v] }
+        end
+      end
+      field :file_download_location, :carrierwave
+    end
+
     show do
       group :publication_info do
         field(:publication)

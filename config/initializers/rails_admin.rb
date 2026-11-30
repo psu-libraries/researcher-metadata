@@ -79,7 +79,8 @@ RailsAdmin.config do |config|
             :APIToken,
             :ExternalPublicationWaiver,
             :InternalPublicationWaiver,
-            :OpenAccessLocation]
+            :OpenAccessLocation,
+            :ActivityInsightOAFile]
     end
     export
     bulk_delete do
