@@ -951,6 +951,7 @@ class Publication < ApplicationRecord
         self.open_access_locations = oalmp.open_access_locations_to_keep
 
         self.activity_insight_oa_files = all_pubs.map(&:activity_insight_oa_files).flatten
+        base_merge_attributes = PublicationMergeBasePolicy.new(all_pubs).attributes
 
         yield if block_given?
 
@@ -964,7 +965,7 @@ class Publication < ApplicationRecord
           p.reload.destroy
         end
 
-        update!(updated_by_user_at: Time.current, visible: true)
+        update!(base_merge_attributes.merge(updated_by_user_at: Time.current, visible: true))
       end
     # TODO: This is just a temporary solution to prevent errors from stopping the auto
     # deduplication processes.  The returned error is rescued in the code for running

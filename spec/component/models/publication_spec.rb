@@ -2880,6 +2880,44 @@ describe Publication, type: :model do
       expect(pub1.reload.activity_insight_oa_files).to contain_exactly(activity_insight_oa_file1, activity_insight_oa_file2)
     end
 
+    context 'when none of the merged publications have a wrong_oa_version_notification_sent_at timestamp' do
+      it 'leaves wrong_oa_version_notification_sent_at nil' do
+        pub1.merge!([pub2, pub3, pub4])
+
+        expect(pub1.reload.wrong_oa_version_notification_sent_at).to be_nil
+      end
+    end
+
+    context 'when a merged publication has a wrong_oa_version_notification_sent_at timestamp and the target does not' do
+      let(:sent_at) { Time.new(2024, 6, 1, 12, 0, 0).utc }
+
+      before do
+        pub2.update!(wrong_oa_version_notification_sent_at: sent_at)
+      end
+
+      it 'preserves the timestamp on the target publication' do
+        pub1.merge!([pub2, pub3, pub4])
+
+        expect(pub1.reload.wrong_oa_version_notification_sent_at).to eq sent_at
+      end
+    end
+
+    context 'when multiple merged publications have wrong_oa_version_notification_sent_at timestamps' do
+      let(:older_sent_at) { Time.new(2024, 5, 1, 12, 0, 0).utc }
+      let(:newer_sent_at) { Time.new(2024, 6, 1, 12, 0, 0).utc }
+
+      before do
+        pub1.update!(wrong_oa_version_notification_sent_at: older_sent_at)
+        pub2.update!(wrong_oa_version_notification_sent_at: newer_sent_at)
+      end
+
+      it 'keeps the most recent timestamp on the target publication' do
+        pub1.merge!([pub2, pub3, pub4])
+
+        expect(pub1.reload.wrong_oa_version_notification_sent_at).to eq newer_sent_at
+      end
+    end
+
     context 'when the given publications include the publication' do
       it 'reassigns all of the imports from the given publications to the publication' do
         pub1.merge!([pub1, pub2, pub3, pub4])
@@ -4197,6 +4235,80 @@ describe Publication, type: :model do
       pub1.merge_on_matching!(pub2)
       expect(pub1.reload.title).to eq pub2.title
       expect { pub2.reload }.to raise_error ActiveRecord::RecordNotFound
+    end
+  end
+
+  describe 'merge column coverage' do
+    # Every column on `publications` must be explicitly classified here so that
+    # adding a new column forces a conscious decision about how it should behave
+    # during Publication#merge! and Publication#merge_on_matching!.
+    let(:merged_in_base_merge) do
+      %w[
+        doi
+        doi_verified
+        updated_by_user_at
+        visible
+        wrong_oa_version_notification_sent_at
+      ]
+    end
+
+    let(:merged_in_matching_policy) do
+      %w[
+        abstract
+        authors_et_al
+        edition
+        isbn
+        issn
+        issue
+        journal_id
+        journal_title
+        page_range
+        publication_type
+        published_on
+        publisher_name
+        secondary_title
+        status
+        title
+        total_scopus_citations
+        url
+        volume
+      ]
+    end
+
+    let(:ignored_on_merge) do
+      %w[
+        activity_insight_postprint_status
+        created_at
+        doi_error
+        duplicate_publication_group_id
+        exported_to_activity_insight
+        flagged_for_review
+        google_scholar_citation_count
+        id
+        journal_assignment_overridden
+        oa_status_last_checked_at
+        oa_workflow_state
+        open_access_button_last_checked_at
+        open_access_status
+        permissions_last_checked_at
+        preferred_file_version_none_email_sent
+        preferred_version
+        preferred_version_updated_at
+        preferred_version_updated_by
+        unpaywall_last_checked_at
+        updated_at
+      ]
+    end
+
+    it 'explicitly accounts for every column on publications' do
+      accounted_columns = merged_in_base_merge + merged_in_matching_policy + ignored_on_merge
+
+      expect(described_class.column_names).to(
+        match_array(accounted_columns),
+        'A column was added to or removed from `publications`. ' \
+        'Decide whether it should be merged in PublicationMergeBasePolicy / PublicationMergeOnMatchingPolicy ' \
+        'or intentionally ignored, and update this list.'
+      )
     end
   end
 
