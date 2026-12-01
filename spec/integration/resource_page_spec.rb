@@ -3,7 +3,7 @@
 require 'integration/integration_spec_helper'
 
 describe 'Resource page', type: :feature do
-  let(:page_content) { 'Check out our profiles template' }
+  let(:page_content) { 'Build profiles with RMD metadata' }
 
   context 'when the user is logged in' do
     before do
@@ -13,6 +13,10 @@ describe 'Resource page', type: :feature do
 
     it 'shows the page content' do
       expect(page).to have_content page_content
+    end
+
+    it 'provides a link to the profile example' do
+      expect(page).to have_link 'Visit the University Libraries directory'
     end
 
     it 'provides a link to the organization demo page' do
@@ -29,6 +33,10 @@ describe 'Resource page', type: :feature do
 
     it 'shows the page content' do
       expect(page).to have_content page_content
+    end
+
+    it 'provides a link to the profile example' do
+      expect(page).to have_link 'Visit the University Libraries directory'
     end
 
     it 'provides a link to the organization demo page' do
