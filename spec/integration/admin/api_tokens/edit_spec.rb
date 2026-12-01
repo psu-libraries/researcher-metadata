@@ -44,6 +44,7 @@ describe 'Admin API token edit page', type: :feature do
         expect(t.admin_email).to eq 'test@email.com'
         expect(t.total_requests).to eq 0
         expect(t).not_to be_write_access
+        expect(t).not_to be_universal_access
       end
     end
 
@@ -72,6 +73,20 @@ describe 'Admin API token edit page', type: :feature do
         t = token.reload
         expect(t.token).not_to be_blank
         expect(t).not_to be_write_access
+      end
+    end
+
+    describe 'submitting the form to update an API Token with universal access' do
+      before do
+        find_by_id('api_token_universal_access').click
+
+        click_button 'Save'
+      end
+
+      it 'saves the new API Token data' do
+        t = token.reload
+        expect(t.token).not_to be_blank
+        expect(t).to be_universal_access
       end
     end
   end
