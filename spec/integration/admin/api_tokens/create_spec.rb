@@ -40,6 +40,7 @@ describe 'Creating an API Token', type: :feature do
         expect(t.app_name).to eq 'Test App'
         expect(t.total_requests).to eq 0
         expect(t).not_to be_write_access
+        expect(t).not_to be_universal_access
       end
     end
 
@@ -59,6 +60,23 @@ describe 'Creating an API Token', type: :feature do
         expect(t.app_name).to eq 'Test App'
         expect(t.total_requests).to eq 0
         expect(t).to be_write_access
+      end
+    end
+
+    describe 'submitting the form to update an API Token with universal access' do
+      before do
+        fill_in 'App name', with: 'Test App'
+        fill_in 'Admin email', with: 'test_write@email.com'
+        find_by_id('api_token_universal_access').click
+
+        click_button 'Save'
+      end
+
+      it 'creates a new API Token record in the database with the provided data' do
+        t = APIToken.find_by(admin_email: 'test_write@email.com')
+
+        expect(t.token).not_to be_blank
+        expect(t).to be_universal_access
       end
     end
   end
