@@ -56,7 +56,6 @@ class ActivityInsightOAFile < ApplicationRecord
           )
         SQL
       )
-      .where.not(location: nil)
       .where(%{(publication.open_access_status != 'gold' AND publication.open_access_status != 'hybrid') OR publication.open_access_status IS NULL})
       .where.not("users.psu_identity->'data'->>'affiliation' = ?", '["MEMBER"]')
       .distinct
@@ -109,7 +108,7 @@ class ActivityInsightOAFile < ApplicationRecord
 
   validates :license, inclusion: { in: licenses, allow_blank: true }
   validates :version, inclusion: { in: ALLOWED_VERSIONS, allow_nil: true }
-  validates :intellcont_id, :post_file_id,
+  validates :intellcont_id, :post_file_id, :location,
             presence: true,
             unless: -> { Array(validation_context).include?(:admin_edit) }
 

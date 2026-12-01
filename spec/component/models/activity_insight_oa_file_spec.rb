@@ -40,6 +40,12 @@ RSpec.describe ActivityInsightOAFile, type: :model do
   describe 'validations' do
     it { is_expected.to validate_presence_of(:intellcont_id) }
     it { is_expected.to validate_presence_of(:post_file_id) }
+    it { is_expected.to validate_presence_of(:location) }
+
+    it { is_expected.not_to validate_presence_of(:intellcont_id).on(:admin_edit) }
+    it { is_expected.not_to validate_presence_of(:post_file_id).on(:admin_edit) }
+
+    it { is_expected.not_to validate_presence_of(:location) }.on(:admin_edit)
 
     it { expect(subject).to validate_inclusion_of(:version).in_array(
       %w{
