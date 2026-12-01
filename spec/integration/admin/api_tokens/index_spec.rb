@@ -9,7 +9,7 @@ describe 'Admin API tokens list', type: :feature do
 
     describe 'the page content' do
       let!(:token1) { create(:api_token, token: 'secret_token_1', app_name: 'A Test Application') }
-      let!(:token2) { create(:api_token, token: 'secret_token_2', app_name: 'Another Application', write_access: true) }
+      let!(:token2) { create(:api_token, token: 'secret_token_2', app_name: 'Another Application', write_access: true, universal_access: true) }
 
       before { visit rails_admin.index_path(model_name: :api_token) }
 
@@ -26,8 +26,8 @@ describe 'Admin API tokens list', type: :feature do
         expect(page).to have_content 'secret_token_2'
         expect(page).to have_content 'Another Application'
 
-        expect(page).to have_css 'span.fa-check', count: 1
-        expect(page).to have_css 'span.fa-times', count: 1
+        expect(page).to have_css 'span.fa-check', count: 2
+        expect(page).to have_css 'span.fa-times', count: 2
       end
     end
 
