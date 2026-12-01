@@ -2,10 +2,7 @@
 
 require 'view_component/test_helpers'
 require 'capybara/rspec'
-
-if ENABLE_CAPYBARA_SCREENSHOT
-  require 'capybara-screenshot/rspec'
-end
+require 'capybara-screenshot/rspec' if ENABLE_CAPYBARA_SCREENSHOT
 
 RSpec.configure do |config|
   config.include ViewComponent::TestHelpers, type: :component
