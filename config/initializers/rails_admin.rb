@@ -110,7 +110,8 @@ RailsAdmin.config do |config|
             :Publication,
             :User,
             :Authorship,
-            :EducationHistoryItem]
+            :EducationHistoryItem,
+            :ActivityInsightOAFile]
     end
     index_publications_by_organization do
       only [:Publication]

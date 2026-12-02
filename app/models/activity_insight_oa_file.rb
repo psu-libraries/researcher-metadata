@@ -120,7 +120,7 @@ class ActivityInsightOAFile < ApplicationRecord
   end
 
   def download_filename
-    location.split('/').last
+    location&.split('/')&.last
   end
 
   def update_download_location
@@ -128,7 +128,7 @@ class ActivityInsightOAFile < ApplicationRecord
   end
 
   def download_uri
-    "https://#{S3_AUTHORIZER_HOST_NAME}/api/v1/#{URI::DEFAULT_PARSER.escape(location)}"
+    "https://#{S3_AUTHORIZER_HOST_NAME}/api/v1/#{URI::DEFAULT_PARSER.escape(location)}" if location
   end
 
   def version_status_display

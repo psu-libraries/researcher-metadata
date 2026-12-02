@@ -214,7 +214,8 @@ en:
       pending_as_primary: Awaiting Confirmation
       pending_as_deputy: wants you to be able to act on their behalf
       accept: Accept
-    activity_insight_oa_dashboard_component:
+    activity_insight_oa_dashboard_component: 
+      add_ai_oa_file_link: Add a new Activity Insight OA File to a Publication
       doi_verification_title: Verify DOIs
       doi_verification_description: Publications that require manual DOI curation or verification.
       file_version_curation_title: Review Unknown File Versions

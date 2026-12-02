@@ -1,4 +1,8 @@
 <div class="container">
+  <div class='mb-4'><%= link_to I18n.t('view_component.activity_insight_oa_dashboard_component.add_ai_oa_file_link'),
+    helpers.rails_admin.new_path('activity_insight_oa_file'),
+    target: '_blank' %>
+  </div>
   <%= render DashboardCardComponent.new(
         count: doi_failed_verification_count,
         title: 'doi_verification_title',
@@ -7,7 +11,7 @@
         card_id: 'doi-verification-card'
       ) %>
   <br>
-    <%= render DashboardCardComponent.new(
+  <%= render DashboardCardComponent.new(
         count: file_version_check_failed_count,
         title: 'file_version_curation_title',
         description: 'file_version_curation_description',
