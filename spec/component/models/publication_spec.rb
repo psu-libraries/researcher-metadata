@@ -2963,6 +2963,59 @@ describe Publication, type: :model do
       end
     end
 
+    context 'when base merge attributes update preferred_version' do
+      let(:original_updated_at) { Time.new(2024, 5, 1, 12, 0, 0).utc }
+      let(:merge_policy) do
+        instance_double(
+          PublicationMergeBasePolicy,
+          attributes: {
+            preferred_version: 'acceptedVersion',
+            preferred_version_updated_at: original_updated_at,
+            preferred_version_updated_by: 'curator1'
+          }
+        )
+      end
+
+      before do
+        allow(Current).to receive(:user).and_return(double('user', webaccess_id: 'merger1'))
+        allow(PublicationMergeBasePolicy).to receive(:new).and_return(merge_policy)
+      end
+
+      it 'does not overwrite preferred_version tracking fields during merge' do
+        pub1.merge!([pub2, pub3, pub4])
+
+        expect(pub1.reload.preferred_version).to eq 'acceptedVersion'
+        expect(pub1.preferred_version_updated_at).to eq original_updated_at
+        expect(pub1.preferred_version_updated_by).to eq 'curator1'
+      end
+
+      it 're-enables preferred_version tracking after merge completes' do
+        pub1.merge!([pub2, pub3, pub4])
+        pub1.update!(preferred_version: 'publishedVersion')
+
+        expect(pub1.reload.preferred_version_updated_at).to be_within(1.minute).of(Time.zone.now)
+        expect(pub1.preferred_version_updated_by).to eq 'merger1'
+      end
+
+      context 'when updating fails during merge' do
+        let(:merge_policy) do
+          instance_double(
+            PublicationMergeBasePolicy,
+            attributes: { preferred_version: 'invalid_version' }
+          )
+        end
+
+        it 're-enables preferred_version tracking after the error' do
+          expect { pub1.merge!([pub2, pub3, pub4]) }.to raise_error(ActiveRecord::RecordInvalid)
+
+          pub1.reload.update!(preferred_version: 'publishedVersion')
+
+          expect(pub1.reload.preferred_version_updated_at).to be_within(1.minute).of(Time.zone.now)
+          expect(pub1.preferred_version_updated_by).to eq 'merger1'
+        end
+      end
+    end
+
     context 'when the given publications include the publication' do
       it 'reassigns all of the imports from the given publications to the publication' do
         pub1.merge!([pub1, pub2, pub3, pub4])

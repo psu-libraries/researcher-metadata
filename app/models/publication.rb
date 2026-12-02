@@ -12,6 +12,8 @@ class Publication < ApplicationRecord
   NO_POLICY_FOUND = 'No Policy Found'
   NO_VERSION = 'None'
 
+  AUTOMATED_PROCESS = 'automated process'
+
   WRONG_VERSION_EMAIL_NOT_SENT = <<-SQL.squish
     SELECT id#{' '}
     FROM activity_insight_oa_files#{' '}
@@ -93,7 +95,7 @@ class Publication < ApplicationRecord
 
   before_validation :strip_p_tags_from_abstract
   before_save :track_preferred_version_change,
-              if: :will_save_change_to_preferred_version?
+              if: :should_track_preferred_version_change?
 
   has_many :authorships, inverse_of: :publication
   has_many :users, through: :authorships
@@ -965,7 +967,9 @@ class Publication < ApplicationRecord
           p.reload.destroy
         end
 
-        update!(base_merge_attributes.merge(updated_by_user_at: Time.current, visible: true))
+        without_preferred_version_tracking do
+          update!(base_merge_attributes.merge(updated_by_user_at: Time.current, visible: true))
+        end
       end
     # TODO: This is just a temporary solution to prevent errors from stopping the auto
     # deduplication processes.  The returned error is rescued in the code for running
@@ -998,8 +1002,20 @@ class Publication < ApplicationRecord
       end
     end
 
+    def should_track_preferred_version_change?
+      will_save_change_to_preferred_version? && !@skip_preferred_version_tracking
+    end
+
+    def without_preferred_version_tracking
+      previous = @skip_preferred_version_tracking
+      @skip_preferred_version_tracking = true
+      yield
+    ensure
+      @skip_preferred_version_tracking = previous
+    end
+
     def track_preferred_version_change
       self.preferred_version_updated_at = Time.current
-      self.preferred_version_updated_by = Current.user&.webaccess_id ? Current.user.webaccess_id : 'automated process'
+      self.preferred_version_updated_by = Current.user&.webaccess_id ? Current.user.webaccess_id : AUTOMATED_PROCESS
     end
 end
