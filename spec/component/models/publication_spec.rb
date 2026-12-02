@@ -2880,124 +2880,12 @@ describe Publication, type: :model do
       expect(pub1.reload.activity_insight_oa_files).to contain_exactly(activity_insight_oa_file1, activity_insight_oa_file2)
     end
 
-    context 'when none of the merged publications have a wrong_oa_version_notification_sent_at timestamp' do
-      it 'leaves wrong_oa_version_notification_sent_at nil' do
-        pub1.merge!([pub2, pub3, pub4])
-
-        expect(pub1.reload.wrong_oa_version_notification_sent_at).to be_nil
-      end
-    end
-
-    context 'when a merged publication has a wrong_oa_version_notification_sent_at timestamp and the target does not' do
-      let(:sent_at) { Time.new(2024, 6, 1, 12, 0, 0).utc }
-
-      before do
-        pub2.update!(wrong_oa_version_notification_sent_at: sent_at)
-      end
-
-      it 'preserves the timestamp on the target publication' do
-        pub1.merge!([pub2, pub3, pub4])
-
-        expect(pub1.reload.wrong_oa_version_notification_sent_at).to eq sent_at
-      end
-    end
-
-    context 'when multiple merged publications have wrong_oa_version_notification_sent_at timestamps' do
-      let(:older_sent_at) { Time.new(2024, 5, 1, 12, 0, 0).utc }
-      let(:newer_sent_at) { Time.new(2024, 6, 1, 12, 0, 0).utc }
-
-      before do
-        pub1.update!(wrong_oa_version_notification_sent_at: older_sent_at)
-        pub2.update!(wrong_oa_version_notification_sent_at: newer_sent_at)
-      end
-
-      it 'keeps the most recent timestamp on the target publication' do
-        pub1.merge!([pub2, pub3, pub4])
-
-        expect(pub1.reload.wrong_oa_version_notification_sent_at).to eq newer_sent_at
-      end
-    end
-
-    context 'when none of the merged publications have preferred_file_version_none_email_sent set' do
-      it 'leaves preferred_file_version_none_email_sent nil' do
-        pub1.merge!([pub2, pub3, pub4])
-
-        expect(pub1.reload.preferred_file_version_none_email_sent).to be_nil
-      end
-    end
-
-    context 'when a merged publication has preferred_file_version_none_email_sent set to false and none are true' do
-      before do
-        pub2.update!(preferred_file_version_none_email_sent: false)
-      end
-
-      it 'sets preferred_file_version_none_email_sent to false on the target publication' do
-        pub1.merge!([pub2, pub3, pub4])
-
-        expect(pub1.reload.preferred_file_version_none_email_sent).to be false
-      end
-    end
-
-    context 'when a merged publication has preferred_file_version_none_email_sent set to true and the target does not' do
-      before do
-        pub2.update!(preferred_file_version_none_email_sent: true)
-      end
-
-      it 'sets preferred_file_version_none_email_sent to true on the target publication' do
-        pub1.merge!([pub2, pub3, pub4])
-
-        expect(pub1.reload.preferred_file_version_none_email_sent).to be true
-      end
-    end
-
-    context 'when the target publication has preferred_file_version_none_email_sent set to true and merged publications do not' do
-      before do
-        pub1.update!(preferred_file_version_none_email_sent: true)
-        pub2.update!(preferred_file_version_none_email_sent: false)
-      end
-
-      it 'keeps preferred_file_version_none_email_sent true on the target publication' do
-        pub1.merge!([pub2, pub3, pub4])
-
-        expect(pub1.reload.preferred_file_version_none_email_sent).to be true
-      end
-    end
-
-    context 'when none of the merged publications have a user-updated preferred_version' do
-      let(:checked_at) { Time.new(2024, 5, 15, 12, 0, 0).utc }
-      let(:auto_updated_at) { Time.new(2024, 6, 1, 12, 0, 0).utc }
-
-      before do
-        pub1.update_columns(
-          permissions_last_checked_at: checked_at,
-          preferred_version: 'acceptedVersion',
-          preferred_version_updated_at: auto_updated_at,
-          preferred_version_updated_by: Publication::AUTOMATED_PROCESS
-        )
-        pub2.update_columns(
-          permissions_last_checked_at: checked_at,
-          preferred_version: 'publishedVersion',
-          preferred_version_updated_at: nil,
-          preferred_version_updated_by: nil
-        )
-        allow(Current).to receive(:user).and_return(double('user', webaccess_id: 'merger1'))
-      end
-
-      it 'clears permissions_last_checked_at, preferred_version, and its tracking fields' do
-        pub1.merge!([pub2, pub3, pub4])
-
-        expect(pub1.reload.permissions_last_checked_at).to be_nil
-        expect(pub1.preferred_version).to be_nil
-        expect(pub1.preferred_version_updated_at).to be_nil
-        expect(pub1.preferred_version_updated_by).to be_nil
-      end
-    end
-
-    context 'when a merged publication has a user-updated preferred_version and the target has an automated one' do
+    context 'when reconciling base merge policy attributes' do
       let(:user_checked_at) { Time.new(2024, 4, 15, 12, 0, 0).utc }
       let(:user_updated_at) { Time.new(2024, 5, 1, 12, 0, 0).utc }
       let(:auto_checked_at) { Time.new(2024, 5, 25, 12, 0, 0).utc }
       let(:auto_updated_at) { Time.new(2024, 6, 1, 12, 0, 0).utc }
+      let(:sent_at) { Time.new(2024, 6, 10, 12, 0, 0).utc }
 
       before do
         pub1.update_columns(
@@ -3007,21 +2895,33 @@ describe Publication, type: :model do
           preferred_version_updated_by: Publication::AUTOMATED_PROCESS
         )
         pub2.update_columns(
+          doi_error: true,
+          flagged_for_review: true,
           permissions_last_checked_at: user_checked_at,
+          preferred_file_version_none_email_sent: true,
           preferred_version: 'publishedVersion',
           preferred_version_updated_at: user_updated_at,
-          preferred_version_updated_by: 'curator1'
+          preferred_version_updated_by: 'curator1',
+          wrong_oa_version_notification_sent_at: sent_at
         )
         allow(Current).to receive(:user).and_return(double('user', webaccess_id: 'merger1'))
+        allow(PublicationMergeBasePolicy).to receive(:new).and_call_original
       end
 
-      it 'preserves the user-updated timestamps, preferred_version, and user without overwriting them' do
+      it 'applies PublicationMergeBasePolicy attributes without overwriting preferred_version tracking' do
         pub1.merge!([pub2, pub3, pub4])
 
-        expect(pub1.reload.permissions_last_checked_at).to eq user_checked_at
-        expect(pub1.preferred_version).to eq 'publishedVersion'
-        expect(pub1.preferred_version_updated_at).to eq user_updated_at
-        expect(pub1.preferred_version_updated_by).to eq 'curator1'
+        expect(PublicationMergeBasePolicy).to have_received(:new).with(contain_exactly(pub1, pub2, pub3, pub4))
+        expect(pub1.reload).to have_attributes(
+          doi_error: true,
+          flagged_for_review: true,
+          permissions_last_checked_at: user_checked_at,
+          preferred_file_version_none_email_sent: true,
+          preferred_version: 'publishedVersion',
+          preferred_version_updated_at: user_updated_at,
+          preferred_version_updated_by: 'curator1',
+          wrong_oa_version_notification_sent_at: sent_at
+        )
       end
 
       it 're-enables preferred_version tracking after merge completes' do
@@ -3053,80 +2953,6 @@ describe Publication, type: :model do
 
         expect(pub1.reload.preferred_version_updated_at).to be_within(1.minute).of(Time.zone.now)
         expect(pub1.preferred_version_updated_by).to eq 'merger1'
-      end
-    end
-
-    context 'when none of the merged publications have doi_error set to true' do
-      before do
-        pub2.update!(doi_error: false)
-      end
-
-      it 'leaves doi_error nil on the target publication' do
-        pub1.merge!([pub2, pub3, pub4])
-
-        expect(pub1.reload.doi_error).to be_nil
-      end
-    end
-
-    context 'when a merged publication has doi_error set to true and the target does not' do
-      before do
-        pub2.update!(doi_error: true)
-      end
-
-      it 'sets doi_error to true on the target publication' do
-        pub1.merge!([pub2, pub3, pub4])
-
-        expect(pub1.reload.doi_error).to be true
-      end
-    end
-
-    context 'when the target publication has doi_error set to true and merged publications do not' do
-      before do
-        pub1.update!(doi_error: true)
-        pub2.update!(doi_error: false)
-      end
-
-      it 'keeps doi_error true on the target publication' do
-        pub1.merge!([pub2, pub3, pub4])
-
-        expect(pub1.reload.doi_error).to be true
-      end
-    end
-
-    context 'when none of the merged publications have flagged_for_review set to true' do
-      before do
-        pub2.update!(flagged_for_review: false)
-      end
-
-      it 'leaves flagged_for_review nil on the target publication' do
-        pub1.merge!([pub2, pub3, pub4])
-
-        expect(pub1.reload.flagged_for_review).to be_nil
-      end
-    end
-
-    context 'when a merged publication has flagged_for_review set to true and the target does not' do
-      before do
-        pub2.update!(flagged_for_review: true)
-      end
-
-      it 'sets flagged_for_review to true on the target publication' do
-        pub1.merge!([pub2, pub3, pub4])
-
-        expect(pub1.reload.flagged_for_review).to be true
-      end
-    end
-
-    context 'when the target publication has flagged_for_review set to true and merged publications do not' do
-      before do
-        pub1.update!(flagged_for_review: true)
-        pub2.update!(flagged_for_review: false)
-      end
-
-      it 'keeps flagged_for_review true on the target publication' do
-        pub1.merge!([pub2, pub3, pub4])
-
-        expect(pub1.reload.flagged_for_review).to be true
       end
     end
 
