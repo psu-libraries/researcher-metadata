@@ -293,7 +293,8 @@ RSpec.describe ActivityInsightOAFile, type: :model do
     describe '.subject_to_ai_oa_workflow' do
       it 'returns files that have an associated publication that is subject to the activity insight oa workflow' do
         expect(described_class.subject_to_ai_oa_workflow).to contain_exactly(
-          file1, file3, file4, file5, file12, file13, file14, file15, file16, file17, file18, file19)
+          file1, file3, file4, file5, file12, file13, file14, file15, file16, file17, file18, file19
+        )
       end
     end
 
