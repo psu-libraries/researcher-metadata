@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-ENABLE_CAPYBARA_SCREENSHOT = false
+ENABLE_CAPYBARA_SCREENSHOT = true
 
 require 'capybara/rspec'
 require 'capybara/dsl'

@@ -27,7 +27,7 @@ end
 RSpec.configure do |config|
   config.include DownloadHelpers
 
-  Capybara.javascript_driver = :rmd_chrome_headless
+  Capybara.javascript_driver = :selenium_chrome_headless
 end
 
 # Force Selenium Manager to bypass the root directory and use /tmp instead
@@ -35,7 +35,7 @@ ENV['SE_CACHE_PATH'] = '/tmp/selenium_cache'
 
 # This is a modified version of :selenium_chrome_headless copied from lib/capybara/registrations/drivers.rb so we can
 # monitor a directory for downloaded files.
-Capybara.register_driver :rmd_chrome_headless do |app|
+Capybara.register_driver :selenium_chrome_headless do |app|
   Capybara::Selenium::Driver.load_selenium
   browser_options = Selenium::WebDriver::Chrome::Options.new.tap do |opts|
     opts.binary = '/usr/bin/google-chrome-stable'
