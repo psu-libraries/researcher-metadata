@@ -2918,6 +2918,51 @@ describe Publication, type: :model do
       end
     end
 
+    context 'when none of the merged publications have preferred_file_version_none_email_sent set' do
+      it 'leaves preferred_file_version_none_email_sent nil' do
+        pub1.merge!([pub2, pub3, pub4])
+
+        expect(pub1.reload.preferred_file_version_none_email_sent).to be_nil
+      end
+    end
+
+    context 'when a merged publication has preferred_file_version_none_email_sent set to false and none are true' do
+      before do
+        pub2.update!(preferred_file_version_none_email_sent: false)
+      end
+
+      it 'sets preferred_file_version_none_email_sent to false on the target publication' do
+        pub1.merge!([pub2, pub3, pub4])
+
+        expect(pub1.reload.preferred_file_version_none_email_sent).to be false
+      end
+    end
+
+    context 'when a merged publication has preferred_file_version_none_email_sent set to true and the target does not' do
+      before do
+        pub2.update!(preferred_file_version_none_email_sent: true)
+      end
+
+      it 'sets preferred_file_version_none_email_sent to true on the target publication' do
+        pub1.merge!([pub2, pub3, pub4])
+
+        expect(pub1.reload.preferred_file_version_none_email_sent).to be true
+      end
+    end
+
+    context 'when the target publication has preferred_file_version_none_email_sent set to true and merged publications do not' do
+      before do
+        pub1.update!(preferred_file_version_none_email_sent: true)
+        pub2.update!(preferred_file_version_none_email_sent: false)
+      end
+
+      it 'keeps preferred_file_version_none_email_sent true on the target publication' do
+        pub1.merge!([pub2, pub3, pub4])
+
+        expect(pub1.reload.preferred_file_version_none_email_sent).to be true
+      end
+    end
+
     context 'when the given publications include the publication' do
       it 'reassigns all of the imports from the given publications to the publication' do
         pub1.merge!([pub1, pub2, pub3, pub4])
@@ -4246,6 +4291,7 @@ describe Publication, type: :model do
       %w[
         doi
         doi_verified
+        preferred_file_version_none_email_sent
         updated_by_user_at
         visible
         wrong_oa_version_notification_sent_at
@@ -4291,7 +4337,6 @@ describe Publication, type: :model do
         open_access_button_last_checked_at
         open_access_status
         permissions_last_checked_at
-        preferred_file_version_none_email_sent
         preferred_version
         preferred_version_updated_at
         preferred_version_updated_by
