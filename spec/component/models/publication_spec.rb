@@ -2963,16 +2963,81 @@ describe Publication, type: :model do
       end
     end
 
-    context 'when base merge attributes update preferred_version' do
-      let(:original_updated_at) { Time.new(2024, 5, 1, 12, 0, 0).utc }
+    context 'when none of the merged publications have a user-updated preferred_version' do
+      let(:checked_at) { Time.new(2024, 5, 15, 12, 0, 0).utc }
+      let(:auto_updated_at) { Time.new(2024, 6, 1, 12, 0, 0).utc }
+
+      before do
+        pub1.update_columns(
+          permissions_last_checked_at: checked_at,
+          preferred_version: 'acceptedVersion',
+          preferred_version_updated_at: auto_updated_at,
+          preferred_version_updated_by: Publication::AUTOMATED_PROCESS
+        )
+        pub2.update_columns(
+          permissions_last_checked_at: checked_at,
+          preferred_version: 'publishedVersion',
+          preferred_version_updated_at: nil,
+          preferred_version_updated_by: nil
+        )
+        allow(Current).to receive(:user).and_return(double('user', webaccess_id: 'merger1'))
+      end
+
+      it 'clears permissions_last_checked_at, preferred_version, and its tracking fields' do
+        pub1.merge!([pub2, pub3, pub4])
+
+        expect(pub1.reload.permissions_last_checked_at).to be_nil
+        expect(pub1.preferred_version).to be_nil
+        expect(pub1.preferred_version_updated_at).to be_nil
+        expect(pub1.preferred_version_updated_by).to be_nil
+      end
+    end
+
+    context 'when a merged publication has a user-updated preferred_version and the target has an automated one' do
+      let(:user_checked_at) { Time.new(2024, 4, 15, 12, 0, 0).utc }
+      let(:user_updated_at) { Time.new(2024, 5, 1, 12, 0, 0).utc }
+      let(:auto_checked_at) { Time.new(2024, 5, 25, 12, 0, 0).utc }
+      let(:auto_updated_at) { Time.new(2024, 6, 1, 12, 0, 0).utc }
+
+      before do
+        pub1.update_columns(
+          permissions_last_checked_at: auto_checked_at,
+          preferred_version: 'acceptedVersion',
+          preferred_version_updated_at: auto_updated_at,
+          preferred_version_updated_by: Publication::AUTOMATED_PROCESS
+        )
+        pub2.update_columns(
+          permissions_last_checked_at: user_checked_at,
+          preferred_version: 'publishedVersion',
+          preferred_version_updated_at: user_updated_at,
+          preferred_version_updated_by: 'curator1'
+        )
+        allow(Current).to receive(:user).and_return(double('user', webaccess_id: 'merger1'))
+      end
+
+      it 'preserves the user-updated timestamps, preferred_version, and user without overwriting them' do
+        pub1.merge!([pub2, pub3, pub4])
+
+        expect(pub1.reload.permissions_last_checked_at).to eq user_checked_at
+        expect(pub1.preferred_version).to eq 'publishedVersion'
+        expect(pub1.preferred_version_updated_at).to eq user_updated_at
+        expect(pub1.preferred_version_updated_by).to eq 'curator1'
+      end
+
+      it 're-enables preferred_version tracking after merge completes' do
+        pub1.merge!([pub2, pub3, pub4])
+        pub1.update!(preferred_version: 'noPolicyFound')
+
+        expect(pub1.reload.preferred_version_updated_at).to be_within(1.minute).of(Time.zone.now)
+        expect(pub1.preferred_version_updated_by).to eq 'merger1'
+      end
+    end
+
+    context 'when updating preferred_version fails during merge' do
       let(:merge_policy) do
         instance_double(
           PublicationMergeBasePolicy,
-          attributes: {
-            preferred_version: 'acceptedVersion',
-            preferred_version_updated_at: original_updated_at,
-            preferred_version_updated_by: 'curator1'
-          }
+          attributes: { preferred_version: 'invalid_version' }
         )
       end
 
@@ -2981,38 +3046,13 @@ describe Publication, type: :model do
         allow(PublicationMergeBasePolicy).to receive(:new).and_return(merge_policy)
       end
 
-      it 'does not overwrite preferred_version tracking fields during merge' do
-        pub1.merge!([pub2, pub3, pub4])
+      it 're-enables preferred_version tracking after the error' do
+        expect { pub1.merge!([pub2, pub3, pub4]) }.to raise_error(ActiveRecord::RecordInvalid)
 
-        expect(pub1.reload.preferred_version).to eq 'acceptedVersion'
-        expect(pub1.preferred_version_updated_at).to eq original_updated_at
-        expect(pub1.preferred_version_updated_by).to eq 'curator1'
-      end
-
-      it 're-enables preferred_version tracking after merge completes' do
-        pub1.merge!([pub2, pub3, pub4])
-        pub1.update!(preferred_version: 'publishedVersion')
+        pub1.reload.update!(preferred_version: 'publishedVersion')
 
         expect(pub1.reload.preferred_version_updated_at).to be_within(1.minute).of(Time.zone.now)
         expect(pub1.preferred_version_updated_by).to eq 'merger1'
-      end
-
-      context 'when updating fails during merge' do
-        let(:merge_policy) do
-          instance_double(
-            PublicationMergeBasePolicy,
-            attributes: { preferred_version: 'invalid_version' }
-          )
-        end
-
-        it 're-enables preferred_version tracking after the error' do
-          expect { pub1.merge!([pub2, pub3, pub4]) }.to raise_error(ActiveRecord::RecordInvalid)
-
-          pub1.reload.update!(preferred_version: 'publishedVersion')
-
-          expect(pub1.reload.preferred_version_updated_at).to be_within(1.minute).of(Time.zone.now)
-          expect(pub1.preferred_version_updated_by).to eq 'merger1'
-        end
       end
     end
 
@@ -4344,7 +4384,11 @@ describe Publication, type: :model do
       %w[
         doi
         doi_verified
+        permissions_last_checked_at
         preferred_file_version_none_email_sent
+        preferred_version
+        preferred_version_updated_at
+        preferred_version_updated_by
         updated_by_user_at
         visible
         wrong_oa_version_notification_sent_at
@@ -4389,10 +4433,6 @@ describe Publication, type: :model do
         oa_workflow_state
         open_access_button_last_checked_at
         open_access_status
-        permissions_last_checked_at
-        preferred_version
-        preferred_version_updated_at
-        preferred_version_updated_by
         unpaywall_last_checked_at
         updated_at
       ]
