@@ -3056,6 +3056,80 @@ describe Publication, type: :model do
       end
     end
 
+    context 'when none of the merged publications have doi_error set to true' do
+      before do
+        pub2.update!(doi_error: false)
+      end
+
+      it 'leaves doi_error nil on the target publication' do
+        pub1.merge!([pub2, pub3, pub4])
+
+        expect(pub1.reload.doi_error).to be_nil
+      end
+    end
+
+    context 'when a merged publication has doi_error set to true and the target does not' do
+      before do
+        pub2.update!(doi_error: true)
+      end
+
+      it 'sets doi_error to true on the target publication' do
+        pub1.merge!([pub2, pub3, pub4])
+
+        expect(pub1.reload.doi_error).to be true
+      end
+    end
+
+    context 'when the target publication has doi_error set to true and merged publications do not' do
+      before do
+        pub1.update!(doi_error: true)
+        pub2.update!(doi_error: false)
+      end
+
+      it 'keeps doi_error true on the target publication' do
+        pub1.merge!([pub2, pub3, pub4])
+
+        expect(pub1.reload.doi_error).to be true
+      end
+    end
+
+    context 'when none of the merged publications have flagged_for_review set to true' do
+      before do
+        pub2.update!(flagged_for_review: false)
+      end
+
+      it 'leaves flagged_for_review nil on the target publication' do
+        pub1.merge!([pub2, pub3, pub4])
+
+        expect(pub1.reload.flagged_for_review).to be_nil
+      end
+    end
+
+    context 'when a merged publication has flagged_for_review set to true and the target does not' do
+      before do
+        pub2.update!(flagged_for_review: true)
+      end
+
+      it 'sets flagged_for_review to true on the target publication' do
+        pub1.merge!([pub2, pub3, pub4])
+
+        expect(pub1.reload.flagged_for_review).to be true
+      end
+    end
+
+    context 'when the target publication has flagged_for_review set to true and merged publications do not' do
+      before do
+        pub1.update!(flagged_for_review: true)
+        pub2.update!(flagged_for_review: false)
+      end
+
+      it 'keeps flagged_for_review true on the target publication' do
+        pub1.merge!([pub2, pub3, pub4])
+
+        expect(pub1.reload.flagged_for_review).to be true
+      end
+    end
+
     context 'when the given publications include the publication' do
       it 'reassigns all of the imports from the given publications to the publication' do
         pub1.merge!([pub1, pub2, pub3, pub4])
@@ -4383,7 +4457,9 @@ describe Publication, type: :model do
     let(:merged_in_base_merge) do
       %w[
         doi
+        doi_error
         doi_verified
+        flagged_for_review
         permissions_last_checked_at
         preferred_file_version_none_email_sent
         preferred_version
@@ -4422,10 +4498,8 @@ describe Publication, type: :model do
       %w[
         activity_insight_postprint_status
         created_at
-        doi_error
         duplicate_publication_group_id
         exported_to_activity_insight
-        flagged_for_review
         google_scholar_citation_count
         id
         journal_assignment_overridden

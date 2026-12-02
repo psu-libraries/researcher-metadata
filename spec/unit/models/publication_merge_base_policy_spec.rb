@@ -18,6 +18,8 @@ describe PublicationMergeBasePolicy do
     let(:sent_at) { Time.new(2024, 6, 1, 12, 0, 0).utc }
     let(:pub1) do
       double 'publication 1',
+             doi_error: nil,
+             flagged_for_review: nil,
              permissions_last_checked_at: nil,
              preferred_file_version_none_email_sent: nil,
              preferred_version: nil,
@@ -27,6 +29,8 @@ describe PublicationMergeBasePolicy do
     end
     let(:pub2) do
       double 'publication 2',
+             doi_error: true,
+             flagged_for_review: true,
              permissions_last_checked_at: checked_at,
              preferred_file_version_none_email_sent: true,
              preferred_version: 'acceptedVersion',
@@ -38,6 +42,8 @@ describe PublicationMergeBasePolicy do
 
     it 'returns a hash of merged publication attributes' do
       expect(policy.attributes).to eq(
+        doi_error: true,
+        flagged_for_review: true,
         permissions_last_checked_at: checked_at,
         preferred_file_version_none_email_sent: true,
         preferred_version: 'acceptedVersion',
@@ -45,6 +51,92 @@ describe PublicationMergeBasePolicy do
         preferred_version_updated_by: 'abc123',
         wrong_oa_version_notification_sent_at: sent_at
       )
+    end
+  end
+
+  describe '#doi_error_to_keep' do
+    let(:publications) { [pub1, pub2, pub3] }
+    let(:pub1) { double 'publication 1', doi_error: nil }
+    let(:pub2) { double 'publication 2', doi_error: nil }
+    let(:pub3) { double 'publication 3', doi_error: nil }
+
+    context 'when none of the publications have a value' do
+      it 'returns nil' do
+        expect(policy.doi_error_to_keep).to be_nil
+      end
+    end
+
+    context 'when a publication has false and none have true' do
+      before { allow(pub2).to receive(:doi_error).and_return(false) }
+
+      it 'returns nil' do
+        expect(policy.doi_error_to_keep).to be_nil
+      end
+    end
+
+    context 'when one publication has true and others have false or nil' do
+      before do
+        allow(pub1).to receive(:doi_error).and_return(false)
+        allow(pub2).to receive(:doi_error).and_return(true)
+      end
+
+      it 'returns true' do
+        expect(policy.doi_error_to_keep).to be true
+      end
+    end
+
+    context 'when multiple publications have true' do
+      before do
+        allow(pub1).to receive(:doi_error).and_return(true)
+        allow(pub2).to receive(:doi_error).and_return(true)
+      end
+
+      it 'returns true' do
+        expect(policy.doi_error_to_keep).to be true
+      end
+    end
+  end
+
+  describe '#flagged_for_review_to_keep' do
+    let(:publications) { [pub1, pub2, pub3] }
+    let(:pub1) { double 'publication 1', flagged_for_review: nil }
+    let(:pub2) { double 'publication 2', flagged_for_review: nil }
+    let(:pub3) { double 'publication 3', flagged_for_review: nil }
+
+    context 'when none of the publications have a value' do
+      it 'returns nil' do
+        expect(policy.flagged_for_review_to_keep).to be_nil
+      end
+    end
+
+    context 'when a publication has false and none have true' do
+      before { allow(pub2).to receive(:flagged_for_review).and_return(false) }
+
+      it 'returns nil' do
+        expect(policy.flagged_for_review_to_keep).to be_nil
+      end
+    end
+
+    context 'when one publication has true and others have false or nil' do
+      before do
+        allow(pub1).to receive(:flagged_for_review).and_return(false)
+        allow(pub2).to receive(:flagged_for_review).and_return(true)
+      end
+
+      it 'returns true' do
+        expect(policy.flagged_for_review_to_keep).to be true
+      end
+    end
+
+    context 'when multiple publications have true' do
+      before do
+        allow(pub1).to receive(:flagged_for_review).and_return(true)
+        allow(pub2).to receive(:flagged_for_review).and_return(true)
+      end
+
+      it 'returns true' do
+        expect(policy.flagged_for_review_to_keep).to be true
+      end
     end
   end
 
