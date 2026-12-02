@@ -18,44 +18,44 @@ class PublicationMergeBasePolicy
     }
   end
 
-  def doi_error_to_keep
-    true if publications.any?(&:doi_error)
-  end
-
-  def flagged_for_review_to_keep
-    true if publications.any?(&:flagged_for_review)
-  end
-
-  def permissions_last_checked_at_to_keep
-    preferred_version_source&.permissions_last_checked_at
-  end
-
-  def preferred_file_version_none_email_sent_to_keep
-    return true if publications.any?(&:preferred_file_version_none_email_sent)
-    return false if publications.any? { |p| p.preferred_file_version_none_email_sent == false }
-
-    nil
-  end
-
-  def preferred_version_to_keep
-    preferred_version_source&.preferred_version
-  end
-
-  def preferred_version_updated_at_to_keep
-    preferred_version_source&.preferred_version_updated_at
-  end
-
-  def preferred_version_updated_by_to_keep
-    preferred_version_source&.preferred_version_updated_by
-  end
-
-  def wrong_oa_version_notification_sent_at_to_keep
-    publications.filter_map(&:wrong_oa_version_notification_sent_at).max
-  end
-
   private
 
     attr_reader :publications
+
+    def doi_error_to_keep
+      true if publications.any?(&:doi_error)
+    end
+
+    def flagged_for_review_to_keep
+      true if publications.any?(&:flagged_for_review)
+    end
+
+    def permissions_last_checked_at_to_keep
+      preferred_version_source&.permissions_last_checked_at
+    end
+
+    def preferred_file_version_none_email_sent_to_keep
+      return true if publications.any?(&:preferred_file_version_none_email_sent)
+      return false if publications.any? { |p| p.preferred_file_version_none_email_sent == false }
+
+      nil
+    end
+
+    def preferred_version_to_keep
+      preferred_version_source&.preferred_version
+    end
+
+    def preferred_version_updated_at_to_keep
+      preferred_version_source&.preferred_version_updated_at
+    end
+
+    def preferred_version_updated_by_to_keep
+      preferred_version_source&.preferred_version_updated_by
+    end
+
+    def wrong_oa_version_notification_sent_at_to_keep
+      publications.filter_map(&:wrong_oa_version_notification_sent_at).max
+    end
 
     def preferred_version_source
       return @preferred_version_source if defined?(@preferred_version_source)

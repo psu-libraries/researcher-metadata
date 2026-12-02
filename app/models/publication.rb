@@ -967,6 +967,7 @@ class Publication < ApplicationRecord
           p.reload.destroy
         end
 
+        # Don't overwrite the preferred_version tracking when applying base merge attributes
         without_preferred_version_tracking do
           update!(base_merge_attributes.merge(updated_by_user_at: Time.current, visible: true))
         end
