@@ -9,6 +9,7 @@ describe 'Admin API token detail page', type: :feature do
                         app_name: 'Test Application',
                         admin_email: 'admin123@psu.edu',
                         write_access: true,
+                        universal_access: false,
                         total_requests: 472,
                         last_used_at: Time.zone.local(2019, 8, 14, 16, 44, 0)) }
 
@@ -30,6 +31,7 @@ describe 'Admin API token detail page', type: :feature do
         expect(page).to have_content 'Test Application'
         expect(page).to have_content 'admin123@psu.edu'
         expect(page).to have_css 'span.fa-check'
+        expect(page).to have_css 'span.fa-times'
         expect(page).to have_content 472
         expect(page).to have_content 'August 14, 2019 16:44'
         expect(page).to have_link 'Organization One'

@@ -41,6 +41,7 @@ class APIToken < ApplicationRecord
       field(:app_name)
       field(:admin_email)
       field(:write_access)
+      field(:universal_access)
       field(:total_requests)
       field(:last_used_at)
       field(:organizations)
@@ -55,6 +56,7 @@ class APIToken < ApplicationRecord
       field(:last_used_at)
       field(:admin_email)
       field(:write_access)
+      field(:universal_access)
       field(:created_at)
       field(:updated_at)
     end
@@ -63,6 +65,7 @@ class APIToken < ApplicationRecord
       field(:admin_email)
       field(:app_name)
       field(:write_access)
+      field(:universal_access)
       field(:organizations)
     end
 
@@ -70,6 +73,7 @@ class APIToken < ApplicationRecord
       field(:admin_email)
       field(:app_name)
       field(:write_access)
+      field(:universal_access)
       field(:organizations)
     end
   end
