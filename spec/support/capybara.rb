@@ -1,10 +1,8 @@
 # frozen_string_literal: true
 
-ENABLE_CAPYBARA_SCREENSHOT = true
-
 require 'capybara/rspec'
 require 'capybara/dsl'
-require 'capybara-screenshot/rspec' if ENABLE_CAPYBARA_SCREENSHOT
+require 'capybara-screenshot/rspec'
 
 # Put temp files with the rest of the rails files
 Capybara.save_path = Pathname.new(File.expand_path("#{File.dirname(__FILE__)}/../../tmp"))
