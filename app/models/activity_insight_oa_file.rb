@@ -64,6 +64,7 @@ class ActivityInsightOAFile < ApplicationRecord
   scope :ready_for_download, -> {
     subject_to_ai_oa_workflow
       .where(file_download_location: nil)
+      .where.not(location: nil)
       .where(downloaded: nil)
   }
 
