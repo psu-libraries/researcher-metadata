@@ -24,7 +24,7 @@
     <%= javascript_include_tag "bundle", "data-turbo-track": "reload", defer: true %>
   </head>
 
-  <body>
+  <body class="d-flex flex-column min-vh-100">
     <%= render partial: 'shared/header' %>
     <%= render partial: 'shared/flash_notice' %>
     <%= render partial: 'shared/flash_alert' %>
