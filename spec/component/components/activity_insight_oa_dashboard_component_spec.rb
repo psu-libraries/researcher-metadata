@@ -5,6 +5,16 @@ require 'component/component_spec_helper'
 RSpec.describe ActivityInsightOADashboardComponent, type: :component do
   let!(:aif1) { create(:activity_insight_oa_file, publication: pub1, version: 'unknown') }
   let!(:aif2) { create(:activity_insight_oa_file, publication: pub2, version: 'unknown') }
+  let(:pub1) { create(:publication) }
+  let(:pub2) { create(:publication) }
+
+  it 'displays a link to add an Activity Insight OA File to a publication' do
+    render_inline(described_class.new)
+    expect(rendered_content).to have_link(I18n.t(
+                                            'view_component.activity_insight_oa_dashboard_component.add_ai_oa_file_link'
+                                          ),
+                                          href: '/admin/activity_insight_oa_file/new')
+  end
 
   context 'when no publications need their doi verified' do
     let!(:oal) { create(:open_access_location, publication: pub2, source: Source::UNPAYWALL) }

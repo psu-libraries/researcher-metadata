@@ -56,7 +56,6 @@ class ActivityInsightOAFile < ApplicationRecord
           )
         SQL
       )
-      .where.not(location: nil)
       .where(%{(publication.open_access_status != 'gold' AND publication.open_access_status != 'hybrid') OR publication.open_access_status IS NULL})
       .where.not("users.psu_identity->'data'->>'affiliation' = ?", '["MEMBER"]')
       .distinct
@@ -65,6 +64,7 @@ class ActivityInsightOAFile < ApplicationRecord
   scope :ready_for_download, -> {
     subject_to_ai_oa_workflow
       .where(file_download_location: nil)
+      .where.not(location: nil)
       .where(downloaded: nil)
   }
 
@@ -109,7 +109,9 @@ class ActivityInsightOAFile < ApplicationRecord
 
   validates :license, inclusion: { in: licenses, allow_blank: true }
   validates :version, inclusion: { in: ALLOWED_VERSIONS, allow_nil: true }
-  validates :intellcont_id, :post_file_id, presence: true
+  validates :intellcont_id, :post_file_id, :location,
+            presence: true,
+            unless: -> { Array(validation_context).include?(:admin_edit) }
 
   delegate :doi_url_path, to: :publication, prefix: false
   delegate :doi, to: :publication, prefix: false
@@ -119,7 +121,10 @@ class ActivityInsightOAFile < ApplicationRecord
   end
 
   def download_filename
-    location.split('/').last
+    return location.split('/').last unless location == nil
+    return download_location_value.split('/').last unless download_location_value == nil
+
+    nil
   end
 
   def update_download_location
@@ -127,7 +132,7 @@ class ActivityInsightOAFile < ApplicationRecord
   end
 
   def download_uri
-    "https://#{S3_AUTHORIZER_HOST_NAME}/api/v1/#{URI::DEFAULT_PARSER.escape(location)}"
+    "https://#{S3_AUTHORIZER_HOST_NAME}/api/v1/#{URI::DEFAULT_PARSER.escape(location)}" if location
   end
 
   def version_status_display
@@ -149,6 +154,19 @@ class ActivityInsightOAFile < ApplicationRecord
   end
 
   rails_admin do
+    create do
+      field(:publication) do
+        required true
+      end
+      field(:user)
+      field :version, :enum do
+        enum do
+          ActivityInsightOAFile::ALLOWED_VERSIONS.map { |v| [v, v] }
+        end
+      end
+      field :file_download_location, :carrierwave
+    end
+
     show do
       group :publication_info do
         field(:publication)

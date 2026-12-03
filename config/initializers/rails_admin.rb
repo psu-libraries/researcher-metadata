@@ -79,7 +79,8 @@ RailsAdmin.config do |config|
             :APIToken,
             :ExternalPublicationWaiver,
             :InternalPublicationWaiver,
-            :OpenAccessLocation]
+            :OpenAccessLocation,
+            :ActivityInsightOAFile]
     end
     export
     bulk_delete do
@@ -109,7 +110,8 @@ RailsAdmin.config do |config|
             :Publication,
             :User,
             :Authorship,
-            :EducationHistoryItem]
+            :EducationHistoryItem,
+            :ActivityInsightOAFile]
     end
     index_publications_by_organization do
       only [:Publication]

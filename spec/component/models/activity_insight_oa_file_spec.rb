@@ -40,6 +40,7 @@ RSpec.describe ActivityInsightOAFile, type: :model do
   describe 'validations' do
     it { is_expected.to validate_presence_of(:intellcont_id) }
     it { is_expected.to validate_presence_of(:post_file_id) }
+    it { is_expected.to validate_presence_of(:location) }
 
     it { expect(subject).to validate_inclusion_of(:version).in_array(
       %w{
@@ -62,6 +63,23 @@ RSpec.describe ActivityInsightOAFile, type: :model do
                                                                        https://rightsstatements.org/page/InC/1.0/
                                                                      }).allow_blank
     }
+
+    context 'if the validation context is admin_edit' do
+      let!(:no_location) { build(:activity_insight_oa_file, location: nil) }
+      let!(:no_intellicont_id) { build(:activity_insight_oa_file, intellcont_id: nil) }
+      let!(:no_post_file_id) { build(:activity_insight_oa_file, post_file_id: nil) }
+
+      it 'does not validate certain fields' do
+        expect(no_location).not_to be_valid
+        expect(no_location).to be_valid(:admin_edit)
+
+        expect(no_intellicont_id).not_to be_valid
+        expect(no_intellicont_id).to be_valid(:admin_edit)
+
+        expect(no_post_file_id).not_to be_valid
+        expect(no_post_file_id).to be_valid(:admin_edit)
+      end
+    end
   end
 
   describe '.export_statuses' do
@@ -196,7 +214,7 @@ RSpec.describe ActivityInsightOAFile, type: :model do
     let!(:file2) { create(:activity_insight_oa_file, publication: pub2) }
     let!(:file3) { create(:activity_insight_oa_file, publication: pub3, file_download_location: uploader) }
     let!(:file4) { create(:activity_insight_oa_file, publication: pub3, downloaded: true) }
-    let!(:file5) { create(:activity_insight_oa_file, publication: pub3, location: nil) }
+    let!(:file5) { create(:activity_insight_oa_file, :admin_edit, publication: pub3, location: nil) }
     let!(:file6) { create(:activity_insight_oa_file, publication: pub4) }
     let!(:file7) { create(:activity_insight_oa_file, publication: pub5, downloaded: true) }
     let!(:file8) { create(:activity_insight_oa_file, publication: pub4, downloaded: true, exported_oa_status_to_activity_insight: true) }
@@ -206,6 +224,7 @@ RSpec.describe ActivityInsightOAFile, type: :model do
     let!(:file12) {
       create(
         :activity_insight_oa_file,
+        :admin_edit,
         version: 'acceptedVersion',
         location: nil
       )
@@ -213,6 +232,7 @@ RSpec.describe ActivityInsightOAFile, type: :model do
     let!(:file13) {
       create(
         :activity_insight_oa_file,
+        :admin_edit,
         version: 'publishedVersion',
         location: nil
       )
@@ -220,6 +240,7 @@ RSpec.describe ActivityInsightOAFile, type: :model do
     let!(:file14) {
       create(
         :activity_insight_oa_file,
+        :admin_edit,
         version: 'unknown',
         location: nil
       )
@@ -227,6 +248,7 @@ RSpec.describe ActivityInsightOAFile, type: :model do
     let!(:file15) {
       create(
         :activity_insight_oa_file,
+        :admin_edit,
         version: 'acceptedVersion',
         location: nil,
         permissions_last_checked_at: Time.now
@@ -235,6 +257,7 @@ RSpec.describe ActivityInsightOAFile, type: :model do
     let!(:file16) {
       create(
         :activity_insight_oa_file,
+        :admin_edit,
         version: 'publishedVersion',
         location: nil,
         permissions_last_checked_at: Time.now
@@ -269,7 +292,9 @@ RSpec.describe ActivityInsightOAFile, type: :model do
 
     describe '.subject_to_ai_oa_workflow' do
       it 'returns files that have an associated publication that is subject to the activity insight oa workflow' do
-        expect(described_class.subject_to_ai_oa_workflow).to contain_exactly(file1, file3, file4, file17, file18, file19)
+        expect(described_class.subject_to_ai_oa_workflow).to contain_exactly(
+          file1, file3, file4, file5, file12, file13, file14, file15, file16, file17, file18, file19
+        )
       end
     end
 
@@ -299,10 +324,29 @@ RSpec.describe ActivityInsightOAFile, type: :model do
   end
 
   describe '#download_filename' do
-    before { aif.location = 'abc123/intellcont/test_publication.pdf' }
+    context 'when a location is present' do
+      before { aif.location = 'abc123/intellcont/test_publication.pdf' }
 
-    it "returns the part of the file's location after the last forward slash" do
-      expect(aif.download_filename).to eq 'test_publication.pdf'
+      it "returns the part of the file's location after the last forward slash" do
+        expect(aif.download_filename).to eq 'test_publication.pdf'
+      end
+    end
+
+    context 'when no location is present, but a file download location is' do
+      before do
+        aif.location = nil
+        aif.file_download_location = fixture_file_open('test_file.pdf')
+      end
+
+      it 'returns the identifier of the file download location' do
+        expect(aif.download_filename).to eq 'test_file.pdf'
+      end
+    end
+
+    context 'when neither location nor file download location are present' do
+      it 'returns nil' do
+        expect(aif.download_filename).to be_nil
+      end
     end
   end
 
