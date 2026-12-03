@@ -6,16 +6,16 @@ class PublicationMergeBasePolicy
   end
 
   def attributes
-    {
+    attrs = {
       doi_error: doi_error_to_keep,
       flagged_for_review: flagged_for_review_to_keep,
-      permissions_last_checked_at: permissions_last_checked_at_to_keep,
       preferred_file_version_none_email_sent: preferred_file_version_none_email_sent_to_keep,
-      preferred_version: preferred_version_to_keep,
-      preferred_version_updated_at: preferred_version_updated_at_to_keep,
-      preferred_version_updated_by: preferred_version_updated_by_to_keep,
       wrong_oa_version_notification_sent_at: wrong_oa_version_notification_sent_at_to_keep
     }
+
+    attrs.merge!(preferred_version_attributes) if preferred_version_source
+
+    attrs
   end
 
   private
@@ -30,10 +30,6 @@ class PublicationMergeBasePolicy
       true if publications.any?(&:flagged_for_review)
     end
 
-    def permissions_last_checked_at_to_keep
-      preferred_version_source&.permissions_last_checked_at
-    end
-
     def preferred_file_version_none_email_sent_to_keep
       return true if publications.any?(&:preferred_file_version_none_email_sent)
       return false if publications.any? { |p| p.preferred_file_version_none_email_sent == false }
@@ -41,16 +37,13 @@ class PublicationMergeBasePolicy
       nil
     end
 
-    def preferred_version_to_keep
-      preferred_version_source&.preferred_version
-    end
-
-    def preferred_version_updated_at_to_keep
-      preferred_version_source&.preferred_version_updated_at
-    end
-
-    def preferred_version_updated_by_to_keep
-      preferred_version_source&.preferred_version_updated_by
+    def preferred_version_attributes
+      {
+        permissions_last_checked_at: preferred_version_source.permissions_last_checked_at,
+        preferred_version: preferred_version_source.preferred_version,
+        preferred_version_updated_at: preferred_version_source.preferred_version_updated_at,
+        preferred_version_updated_by: preferred_version_source.preferred_version_updated_by
+      }
     end
 
     def wrong_oa_version_notification_sent_at_to_keep

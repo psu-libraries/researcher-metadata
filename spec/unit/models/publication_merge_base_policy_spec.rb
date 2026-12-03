@@ -178,13 +178,11 @@ describe PublicationMergeBasePolicy do
 
     describe 'preferred_version reconciliation' do
       context 'when none of the publications have a preferred_version or tracking metadata' do
-        it 'sets permissions_last_checked_at, preferred_version, updated_at, and updated_by to nil' do
-          expect(policy.attributes).to include(
-            permissions_last_checked_at: nil,
-            preferred_version: nil,
-            preferred_version_updated_at: nil,
-            preferred_version_updated_by: nil
-          )
+        it 'omits permissions_last_checked_at, preferred_version, updated_at, and updated_by' do
+          expect(policy.attributes).not_to have_key(:permissions_last_checked_at)
+          expect(policy.attributes).not_to have_key(:preferred_version)
+          expect(policy.attributes).not_to have_key(:preferred_version_updated_at)
+          expect(policy.attributes).not_to have_key(:preferred_version_updated_by)
         end
       end
 
@@ -201,13 +199,11 @@ describe PublicationMergeBasePolicy do
           )
         end
 
-        it 'sets all preferred_version and permissions check fields to nil' do
-          expect(policy.attributes).to include(
-            permissions_last_checked_at: nil,
-            preferred_version: nil,
-            preferred_version_updated_at: nil,
-            preferred_version_updated_by: nil
-          )
+        it 'omits all preferred_version and permissions check fields' do
+          expect(policy.attributes).not_to have_key(:permissions_last_checked_at)
+          expect(policy.attributes).not_to have_key(:preferred_version)
+          expect(policy.attributes).not_to have_key(:preferred_version_updated_at)
+          expect(policy.attributes).not_to have_key(:preferred_version_updated_by)
         end
       end
 
@@ -227,13 +223,11 @@ describe PublicationMergeBasePolicy do
           )
         end
 
-        it 'sets all preferred_version and permissions check fields to nil' do
-          expect(policy.attributes).to include(
-            permissions_last_checked_at: nil,
-            preferred_version: nil,
-            preferred_version_updated_at: nil,
-            preferred_version_updated_by: nil
-          )
+        it 'omits all preferred_version and permissions check fields' do
+          expect(policy.attributes).not_to have_key(:permissions_last_checked_at)
+          expect(policy.attributes).not_to have_key(:preferred_version)
+          expect(policy.attributes).not_to have_key(:preferred_version_updated_at)
+          expect(policy.attributes).not_to have_key(:preferred_version_updated_by)
         end
       end
 
@@ -256,13 +250,11 @@ describe PublicationMergeBasePolicy do
           )
         end
 
-        it 'sets all preferred_version and permissions check fields to nil' do
-          expect(policy.attributes).to include(
-            permissions_last_checked_at: nil,
-            preferred_version: nil,
-            preferred_version_updated_at: nil,
-            preferred_version_updated_by: nil
-          )
+        it 'omits all preferred_version and permissions check fields' do
+          expect(policy.attributes).not_to have_key(:permissions_last_checked_at)
+          expect(policy.attributes).not_to have_key(:preferred_version)
+          expect(policy.attributes).not_to have_key(:preferred_version_updated_at)
+          expect(policy.attributes).not_to have_key(:preferred_version_updated_by)
         end
       end
 
