@@ -37,6 +37,10 @@ class PublicationMergeBasePolicy
       nil
     end
 
+    def wrong_oa_version_notification_sent_at_to_keep
+      publications.filter_map(&:wrong_oa_version_notification_sent_at).max
+    end
+
     def preferred_version_attributes
       {
         permissions_last_checked_at: preferred_version_source.permissions_last_checked_at,
@@ -44,10 +48,6 @@ class PublicationMergeBasePolicy
         preferred_version_updated_at: preferred_version_source.preferred_version_updated_at,
         preferred_version_updated_by: preferred_version_source.preferred_version_updated_by
       }
-    end
-
-    def wrong_oa_version_notification_sent_at_to_keep
-      publications.filter_map(&:wrong_oa_version_notification_sent_at).max
     end
 
     def preferred_version_source
