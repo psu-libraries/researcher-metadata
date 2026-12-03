@@ -1,8 +1,8 @@
-<h2 class="h4">Profile Bio</h2>
+<h1 class="h4">Profile Bio</h1>
 <div class="row">
   <div class="col-xl-6">
     <div class="profile-bio-section">
-      <h3 class="h5">Personal Information</h3>
+      <h2 class="h5">Personal Information</h2>
       <table class="table">
         <tbody>
           <tr>
@@ -15,7 +15,7 @@
 
     <% if @memberships.any? %>
       <div class="profile-bio-section">
-        <h3 class="h5">Organizations</h3>
+        <h2 class="h5">Organizations</h2>
         <% @memberships.each do |m| %>
           <div class="profile-bio-section" id="organization_membership_<%= m.id %>">
             <table class="table">
@@ -84,7 +84,7 @@
 
     <% if @education_history_items.present? %>
       <div class="profile-bio-section">
-        <h4>Education History</h4>
+        <h2 class="h5">Education History</h2>
           <table class="table">
             <thead>
               <tr>
