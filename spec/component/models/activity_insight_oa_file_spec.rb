@@ -324,10 +324,29 @@ RSpec.describe ActivityInsightOAFile, type: :model do
   end
 
   describe '#download_filename' do
-    before { aif.location = 'abc123/intellcont/test_publication.pdf' }
+    context 'when a location is present' do
+      before { aif.location = 'abc123/intellcont/test_publication.pdf' }
 
-    it "returns the part of the file's location after the last forward slash" do
-      expect(aif.download_filename).to eq 'test_publication.pdf'
+      it "returns the part of the file's location after the last forward slash" do
+        expect(aif.download_filename).to eq 'test_publication.pdf'
+      end
+    end
+
+    context 'when no location is present, but a file download location is' do
+      before do
+        aif.location = nil
+        aif.file_download_location = fixture_file_open('test_file.pdf')
+      end
+
+      it 'returns the identifier of the file download location' do
+        expect(aif.download_filename).to eq 'test_file.pdf'
+      end
+    end
+
+    context 'when neither location nor file download location are present' do
+      it 'returns nil' do
+        expect(aif.download_filename).to be_nil
+      end
     end
   end
 

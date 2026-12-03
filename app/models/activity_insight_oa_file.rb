@@ -121,7 +121,10 @@ class ActivityInsightOAFile < ApplicationRecord
   end
 
   def download_filename
-    location&.split('/')&.last
+    return location.split('/').last unless location == nil
+    return download_location_value.split('/').last unless download_location_value == nil
+
+    nil
   end
 
   def update_download_location
