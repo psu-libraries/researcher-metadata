@@ -2880,6 +2880,82 @@ describe Publication, type: :model do
       expect(pub1.reload.activity_insight_oa_files).to contain_exactly(activity_insight_oa_file1, activity_insight_oa_file2)
     end
 
+    context 'when reconciling base merge policy attributes' do
+      let(:user_checked_at) { Time.new(2024, 4, 15, 12, 0, 0).utc }
+      let(:user_updated_at) { Time.new(2024, 5, 1, 12, 0, 0).utc }
+      let(:auto_checked_at) { Time.new(2024, 5, 25, 12, 0, 0).utc }
+      let(:auto_updated_at) { Time.new(2024, 6, 1, 12, 0, 0).utc }
+      let(:sent_at) { Time.new(2024, 6, 10, 12, 0, 0).utc }
+
+      before do
+        pub1.update_columns(
+          permissions_last_checked_at: auto_checked_at,
+          preferred_version: 'acceptedVersion',
+          preferred_version_updated_at: auto_updated_at,
+          preferred_version_updated_by: Publication::AUTOMATED_PROCESS
+        )
+        pub2.update_columns(
+          doi_error: true,
+          flagged_for_review: true,
+          permissions_last_checked_at: user_checked_at,
+          preferred_file_version_none_email_sent: true,
+          preferred_version: 'publishedVersion',
+          preferred_version_updated_at: user_updated_at,
+          preferred_version_updated_by: 'curator1',
+          wrong_oa_version_notification_sent_at: sent_at
+        )
+        allow(Current).to receive(:user).and_return(double('user', webaccess_id: 'merger1'))
+        allow(PublicationMergeBasePolicy).to receive(:new).and_call_original
+      end
+
+      it 'applies PublicationMergeBasePolicy attributes without overwriting preferred_version tracking' do
+        pub1.merge!([pub2, pub3, pub4])
+
+        expect(PublicationMergeBasePolicy).to have_received(:new).with(contain_exactly(pub1, pub2, pub3, pub4))
+        expect(pub1.reload).to have_attributes(
+          doi_error: true,
+          flagged_for_review: true,
+          permissions_last_checked_at: user_checked_at,
+          preferred_file_version_none_email_sent: true,
+          preferred_version: 'publishedVersion',
+          preferred_version_updated_at: user_updated_at,
+          preferred_version_updated_by: 'curator1',
+          wrong_oa_version_notification_sent_at: sent_at
+        )
+      end
+
+      it 're-enables preferred_version tracking after merge completes' do
+        pub1.merge!([pub2, pub3, pub4])
+        pub1.update!(preferred_version: 'noPolicyFound')
+
+        expect(pub1.reload.preferred_version_updated_at).to be_within(1.minute).of(Time.zone.now)
+        expect(pub1.preferred_version_updated_by).to eq 'merger1'
+      end
+    end
+
+    context 'when updating preferred_version fails during merge' do
+      let(:merge_policy) do
+        instance_double(
+          PublicationMergeBasePolicy,
+          attributes: { preferred_version: 'invalid_version' }
+        )
+      end
+
+      before do
+        allow(Current).to receive(:user).and_return(double('user', webaccess_id: 'merger1'))
+        allow(PublicationMergeBasePolicy).to receive(:new).and_return(merge_policy)
+      end
+
+      it 're-enables preferred_version tracking after the error' do
+        expect { pub1.merge!([pub2, pub3, pub4]) }.to raise_error(ActiveRecord::RecordInvalid)
+
+        pub1.reload.update!(preferred_version: 'publishedVersion')
+
+        expect(pub1.reload.preferred_version_updated_at).to be_within(1.minute).of(Time.zone.now)
+        expect(pub1.preferred_version_updated_by).to eq 'merger1'
+      end
+    end
+
     context 'when the given publications include the publication' do
       it 'reassigns all of the imports from the given publications to the publication' do
         pub1.merge!([pub1, pub2, pub3, pub4])
@@ -4197,6 +4273,80 @@ describe Publication, type: :model do
       pub1.merge_on_matching!(pub2)
       expect(pub1.reload.title).to eq pub2.title
       expect { pub2.reload }.to raise_error ActiveRecord::RecordNotFound
+    end
+  end
+
+  describe 'merge column coverage' do
+    # Every column on `publications` must be explicitly classified here so that
+    # adding a new column forces a conscious decision about how it should behave
+    # during Publication#merge! and Publication#merge_on_matching!.
+    let(:merged_in_base_merge) do
+      %w[
+        doi
+        doi_error
+        doi_verified
+        flagged_for_review
+        permissions_last_checked_at
+        preferred_file_version_none_email_sent
+        preferred_version
+        preferred_version_updated_at
+        preferred_version_updated_by
+        updated_by_user_at
+        visible
+        wrong_oa_version_notification_sent_at
+      ]
+    end
+
+    let(:merged_in_matching_policy) do
+      %w[
+        abstract
+        authors_et_al
+        edition
+        isbn
+        issn
+        issue
+        journal_id
+        journal_title
+        page_range
+        publication_type
+        published_on
+        publisher_name
+        secondary_title
+        status
+        title
+        total_scopus_citations
+        url
+        volume
+      ]
+    end
+
+    let(:ignored_on_merge) do
+      %w[
+        activity_insight_postprint_status
+        created_at
+        duplicate_publication_group_id
+        exported_to_activity_insight
+        google_scholar_citation_count
+        id
+        journal_assignment_overridden
+        oa_status_last_checked_at
+        oa_workflow_state
+        open_access_button_last_checked_at
+        open_access_status
+        unpaywall_last_checked_at
+        updated_at
+      ]
+    end
+
+    it 'explicitly accounts for every column on publications' do
+      accounted_columns = merged_in_base_merge + merged_in_matching_policy + ignored_on_merge
+
+      expect(described_class.column_names).to(
+        match_array(accounted_columns),
+        'A column was added to or removed from `publications`. ' \
+        'Decide whether it should be merged in PublicationMergeBasePolicy / PublicationMergeOnMatchingPolicy ' \
+        'or intentionally ignored, and update this list.'
+      )
     end
   end
 
