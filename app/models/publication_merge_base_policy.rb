@@ -31,10 +31,7 @@ class PublicationMergeBasePolicy
     end
 
     def preferred_file_version_none_email_sent_to_keep
-      return true if publications.any?(&:preferred_file_version_none_email_sent)
-      return false if publications.any? { |p| p.preferred_file_version_none_email_sent == false }
-
-      nil
+      true if publications.any?(&:preferred_file_version_none_email_sent)
     end
 
     def wrong_oa_version_notification_sent_at_to_keep

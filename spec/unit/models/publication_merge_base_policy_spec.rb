@@ -148,8 +148,8 @@ describe PublicationMergeBasePolicy do
       context 'when a publication has false and none have true' do
         before { allow(pub2).to receive(:preferred_file_version_none_email_sent).and_return(false) }
 
-        it 'sets preferred_file_version_none_email_sent to false' do
-          expect(policy.attributes[:preferred_file_version_none_email_sent]).to be false
+        it 'sets preferred_file_version_none_email_sent to nil' do
+          expect(policy.attributes[:preferred_file_version_none_email_sent]).to be_nil
         end
       end
 
