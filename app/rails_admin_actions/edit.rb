@@ -30,7 +30,7 @@ module RailsAdmin
               @object.mark_as_updated_by_user
               @authorization_adapter&.authorize(:update, @abstract_model, @object)
               changes = @object.changes
-              if @object.save
+              if @object.save(context: :admin_edit)
                 @auditing_adapter&.update_object(@object, @abstract_model, _current_user, changes)
                 respond_to do |format|
                   format.html do
