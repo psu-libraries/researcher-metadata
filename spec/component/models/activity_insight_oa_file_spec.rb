@@ -38,9 +38,9 @@ RSpec.describe ActivityInsightOAFile, type: :model do
   end
 
   describe 'validations' do
-    it { is_expected.to validate_presence_of(:intellcont_id) }
-    it { is_expected.to validate_presence_of(:post_file_id) }
-    it { is_expected.to validate_presence_of(:location) }
+    it { is_expected.to validate_presence_of(:intellcont_id).on(:activity_insight_import) }
+    it { is_expected.to validate_presence_of(:post_file_id).on(:activity_insight_import) }
+    it { is_expected.to validate_presence_of(:location).on(:activity_insight_import) }
 
     it { expect(subject).to validate_inclusion_of(:version).in_array(
       %w{
@@ -64,20 +64,20 @@ RSpec.describe ActivityInsightOAFile, type: :model do
                                                                      }).allow_blank
     }
 
-    context 'if the validation context is admin_edit' do
+    context 'when validating in the activity_insight_import context' do
       let!(:no_location) { build(:activity_insight_oa_file, location: nil) }
       let!(:no_intellicont_id) { build(:activity_insight_oa_file, intellcont_id: nil) }
       let!(:no_post_file_id) { build(:activity_insight_oa_file, post_file_id: nil) }
 
-      it 'does not validate certain fields' do
-        expect(no_location).not_to be_valid
-        expect(no_location).to be_valid(:admin_edit)
+      it 'requires Activity Insight fields only in the activity_insight_import context' do
+        expect(no_location).to be_valid
+        expect(no_location).not_to be_valid(:activity_insight_import)
 
-        expect(no_intellicont_id).not_to be_valid
-        expect(no_intellicont_id).to be_valid(:admin_edit)
+        expect(no_intellicont_id).to be_valid
+        expect(no_intellicont_id).not_to be_valid(:activity_insight_import)
 
-        expect(no_post_file_id).not_to be_valid
-        expect(no_post_file_id).to be_valid(:admin_edit)
+        expect(no_post_file_id).to be_valid
+        expect(no_post_file_id).not_to be_valid(:activity_insight_import)
       end
     end
   end
@@ -214,7 +214,7 @@ RSpec.describe ActivityInsightOAFile, type: :model do
     let!(:file2) { create(:activity_insight_oa_file, publication: pub2) }
     let!(:file3) { create(:activity_insight_oa_file, publication: pub3, file_download_location: uploader) }
     let!(:file4) { create(:activity_insight_oa_file, publication: pub3, downloaded: true) }
-    let!(:file5) { create(:activity_insight_oa_file, :admin_edit, publication: pub3, location: nil) }
+    let!(:file5) { create(:activity_insight_oa_file, publication: pub3, location: nil) }
     let!(:file6) { create(:activity_insight_oa_file, publication: pub4) }
     let!(:file7) { create(:activity_insight_oa_file, publication: pub5, downloaded: true) }
     let!(:file8) { create(:activity_insight_oa_file, publication: pub4, downloaded: true, exported_oa_status_to_activity_insight: true) }
@@ -224,7 +224,6 @@ RSpec.describe ActivityInsightOAFile, type: :model do
     let!(:file12) {
       create(
         :activity_insight_oa_file,
-        :admin_edit,
         version: 'acceptedVersion',
         location: nil
       )
@@ -232,7 +231,6 @@ RSpec.describe ActivityInsightOAFile, type: :model do
     let!(:file13) {
       create(
         :activity_insight_oa_file,
-        :admin_edit,
         version: 'publishedVersion',
         location: nil
       )
@@ -240,7 +238,6 @@ RSpec.describe ActivityInsightOAFile, type: :model do
     let!(:file14) {
       create(
         :activity_insight_oa_file,
-        :admin_edit,
         version: 'unknown',
         location: nil
       )
@@ -248,7 +245,6 @@ RSpec.describe ActivityInsightOAFile, type: :model do
     let!(:file15) {
       create(
         :activity_insight_oa_file,
-        :admin_edit,
         version: 'acceptedVersion',
         location: nil,
         permissions_last_checked_at: Time.now
@@ -257,7 +253,6 @@ RSpec.describe ActivityInsightOAFile, type: :model do
     let!(:file16) {
       create(
         :activity_insight_oa_file,
-        :admin_edit,
         version: 'publishedVersion',
         location: nil,
         permissions_last_checked_at: Time.now

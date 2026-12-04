@@ -229,13 +229,13 @@ class ActivityInsightImporter
           elsif activity_insight_file_location.present? && pub_record.can_receive_new_ai_oa_files?
             aif = pub_record.activity_insight_oa_files.find_by(location: activity_insight_file_location)
             if aif.blank?
-              file = ActivityInsightOAFile.create(
+              file = pub_record.activity_insight_oa_files.build(
                 location: activity_insight_file_location,
                 user: u,
                 intellcont_id: pub.activity_insight_id,
                 post_file_id: pub.postprints&.first&.post_file_id
               )
-              pub_record.activity_insight_oa_files << file
+              file.save!(context: :activity_insight_import)
               if pub.activity_insight_postprint_status.blank?
                 pub_record.activity_insight_postprint_status = 'In Progress'
                 AiOAStatusExportJob.perform_later(file.id, 'In Progress')
