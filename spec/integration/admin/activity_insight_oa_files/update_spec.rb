@@ -58,6 +58,27 @@ describe 'updating a activity insight oa file via the admin interface', type: :f
         expect(f.checked_for_embargo_date).to be true
       end
     end
+
+    context 'when the file was created without Activity Insight metadata' do
+      let!(:aif) do
+        create(
+          :activity_insight_oa_file,
+          publication: pub,
+          intellcont_id: nil,
+          post_file_id: nil,
+          location: nil
+        )
+      end
+
+      before do
+        select 'unknown', from: 'Version'
+        click_on 'Save'
+      end
+
+      it "updates the activity insight oa file's data" do
+        expect(aif.reload.version).to eq 'unknown'
+      end
+    end
   end
 
   context 'when the current user is not an admin' do

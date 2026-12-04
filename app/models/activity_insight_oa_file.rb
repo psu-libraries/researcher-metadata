@@ -111,7 +111,7 @@ class ActivityInsightOAFile < ApplicationRecord
   validates :version, inclusion: { in: ALLOWED_VERSIONS, allow_nil: true }
   validates :intellcont_id, :post_file_id, :location,
             presence: true,
-            unless: -> { Array(validation_context).include?(:admin_edit) }
+            on: :activity_insight_import
 
   delegate :doi_url_path, to: :publication, prefix: false
   delegate :doi, to: :publication, prefix: false

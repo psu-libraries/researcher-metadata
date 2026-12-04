@@ -9,9 +9,5 @@ FactoryBot.define do
     sequence(:post_file_id) { |n| n + 200000000000 }
     version { nil }
     file_download_location { 'path_to_test_file.pdf' }
-
-    trait :admin_edit do
-      to_create { |instance| instance.save!(context: :admin_edit) }
-    end
   end
 end
