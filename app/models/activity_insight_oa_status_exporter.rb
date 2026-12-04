@@ -10,6 +10,8 @@ class ActivityInsightOAStatusExporter < ActivityInsightExporter
   end
 
   def export
+    return if file.intellcont_id.blank? || file.post_file_id.blank?
+
     response = HTTParty.post webservice_url, body: to_xml(file),
                                              headers: { 'Content-type' => 'text/xml' }, basic_auth: auth, timeout: 180
     unless response.code == 200

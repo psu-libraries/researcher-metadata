@@ -64,5 +64,31 @@ describe ActivityInsightOAStatusExporter do
         expect { exporter_object.export }.not_to raise_error
       end
     end
+
+    context 'when the file is missing intellcont_id' do
+      let(:aif_without_intellcont) do
+        create(:activity_insight_oa_file, publication: pub1, intellcont_id: nil, post_file_id: '123456789101', user: user)
+      end
+
+      it 'does not send a request to Activity Insight' do
+        allow(HTTParty).to receive(:post)
+        exporter_object = exporter.new(aif_without_intellcont.id, 'Already Openly Available')
+        expect { exporter_object.export }.not_to raise_error
+        expect(HTTParty).not_to have_received(:post)
+      end
+    end
+
+    context 'when the file is missing post_file_id' do
+      let(:aif_without_post_file) do
+        create(:activity_insight_oa_file, publication: pub1, intellcont_id: '123456789100', post_file_id: nil, user: user)
+      end
+
+      it 'does not send a request to Activity Insight' do
+        allow(HTTParty).to receive(:post)
+        exporter_object = exporter.new(aif_without_post_file.id, 'Already Openly Available')
+        expect { exporter_object.export }.not_to raise_error
+        expect(HTTParty).not_to have_received(:post)
+      end
+    end
   end
 end
