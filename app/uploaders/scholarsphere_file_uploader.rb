@@ -13,9 +13,9 @@ class ScholarsphereFileUploader < CarrierWave::Uploader::Base
 
   def cache_dir
     if Rails.env.test?
-      Rails.root.join "tmp/uploads/cache/scholarsphere_file_uploads/#{model&.id || object_id}/file"
+      Rails.root.join 'tmp/uploads/cache/scholarsphere_file_uploads'
     else
-      Rails.root.join "uploads/cache/scholarsphere_file_uploads/#{model&.id || object_id}/file"
+      Rails.root.join 'uploads/cache/scholarsphere_file_uploads'
     end
   end
 end
