@@ -139,10 +139,6 @@ into Activity Insight. In the future, we may not need to import data from these 
     - publications
     - open_access_locations
 
-Penn State Law used to have two separate schools with two separate repositories.  The `PublicationImport` records
-for these repositories and their `OpenAccessLocations` are still stored in our database and linked to canonical
-publications.  In the future, we may want to remove any data containing the names and locations of the old Law Schools.
-
 ### Obtaining New Data
 While much of our data importing is fully automated, some of it involves parsing files that are manually
 exported/downloaded from a data source. By convention, we place those files in the `db/data/` directory
