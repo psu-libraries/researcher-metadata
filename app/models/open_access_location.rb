@@ -8,8 +8,6 @@ class OpenAccessLocation < ApplicationRecord
                                Source::SCHOLARSPHERE,
                                Source::OPEN_ACCESS_BUTTON,
                                Source::UNPAYWALL,
-                               Source::DICKINSON_IDEAS,
-                               Source::PSU_LAW_ELIBRARY,
                                Source::DICKINSON_INSIGHT
                              ]), prefix: :source
 
